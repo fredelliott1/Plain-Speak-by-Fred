@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PlainSpeak for Radiology — Free MVP</title>
+  <style>
+    :root { --bg:#0b1220; --card:#111b2e; --ink:#e6eefc; --muted:#9bb0d1; --accent:#5aa9ff; --good:#00c853; --warn:#ffb300; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial; background:linear-gradient(180deg,#0b1220 0%, #0e1630 60%, #0b1220 100%); color:var(--ink); }
+    .wrap { max-width:1100px; margin:24px auto; padding:0 16px 48px; }
+    .hero { display:grid; gap:8px; margin:8px 0 16px; }
+    .title { font-size: clamp(24px, 4vw, 40px); font-weight:800; letter-spacing:0.2px; }
+    .subtitle { color:var(--muted); font-size: clamp(14px, 2vw, 18px); }
+    .card { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); box-shadow:0 6px 24px rgba(0,0,0,0.35); border-radius:16px; padding:16px; }
+    .row { display:grid; grid-template-columns:1fr; gap:12px; }
+    @media(min-width:960px){ .row { grid-template-columns:1fr 1fr; } }
+    textarea, input, button, select { width:100%; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:#081025; color:var(--ink); padding:12px; font-size:16px; }
+    textarea { min-height:220px; resize:vertical; line-height:1.45; }
+    .btnrow { display:flex; gap:8px; flex-wrap:wrap; }
+    button { cursor:pointer; }
+    .primary { background:linear-gradient(180deg,#2684ff, #006dff); border:none; font-weight:700; }
+    .ghost { background:transparent; border:1px solid rgba(255,255,255,0.15); }
+    .success { color:var(--good); font-weight:600; }
+    .warning { color:var(--warn); font-weight:600; }
+    .muted { color:var(--muted); }
+    .small { font-size:13px; }
+    .pill { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:rgba(90,169,255,0.15); border:1px solid rgba(90,169,255,0.35); font-weight:600; }
+    .grid-3 { display:grid; grid-template-columns:1fr; gap:12px; }
+    @media(min-width:1040px){ .grid-3 { grid-template-columns:1fr 1fr 1fr; } }
+    .kbd { background:#0a1430; border:1px solid rgba(255,255,255,0.15); padding:2px 8px; border-radius:8px; font-size:12px; }
+    .footer { margin-top:24px; color:var(--muted); font-size:13px; }
+    .label { font-size:13px; color:var(--muted); margin-bottom:6px; display:block; }
+    .toggle { display:flex; align-items:center; gap:8px; }
+    #logo { display:block; max-width:260px; width: clamp(140px, 30vw, 260px); height:auto; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.35); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <img id="logo" src="logo.png" alt="PlainSpeak by Fred logo" />
+      <div class="pill">PlainSpeak for Radiology MVP</div>
+      <div class="title">Translate imaging reports into clear, patient friendly language</div>
+      <div class="subtitle">Free, client side tool that never uploads text. For education only. No diagnosis. Avoid pasting PHI. If PHI must be used, replace names and IDs before use.</div>
+    </div>
+
+    <div class="card" id="gate">
+      <strong>Privacy checkpoint</strong>
+      <p class="small muted">Confirm that you removed protected health information. This MVP runs only in your browser and does not transmit data, but you remain responsible for privacy and accuracy.</p>
+      <label class="toggle small"><input type="checkbox" id="phiBox"> I confirm I removed names, DOB, MRN, addresses, and any direct identifiers.</label>
+      <div class="btnrow" style="margin-top:10px;">
+        <button class="primary" id="enterBtn">Enter</button>
+        <button class="ghost" id="loadSampleBtn">Load sample report</button>
+      </div>
+      <div id="gateMsg" class="small warning" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="row" id="app" style="display:none;">
+      <div class="card">
+        <label class="label">Original report text</label>
+        <textarea id="inputText" placeholder="Paste radiology report here. Then choose Simplify."></textarea>
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <label class="label">Reading level</label>
+            <select id="gradeSel">
+              <option value="6">Grade 6</option>
+              <option value="8" selected>Grade 8</option>
+              <option value="10">Grade 10</option>
+              <option value="12">Grade 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">Style option</label>
+            <select id="styleSel">
+              <option value="neutral" selected>Neutral, factual</option>
+              <option value="warm">Warm, reassuring</option>
+              <option value="direct">Direct, brief</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">Include glossary</label>
+            <select id="glossSel">
+              <option value="on" selected>Yes</option>
+              <option value="off">No</option>
+            </select>
+          </div>
+        </div>
+        <div class="btnrow" style="margin-top:10px;">
+          <button class="primary" id="simplifyBtn">Simplify</button>
+          <button class="ghost" id="clearBtn">Clear</button>
+        </div>
+        <div class="small muted" style="margin-top:8px;">Keyboard: <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to simplify</div>
+      </div>
+
+      <div class="card">
+        <label class="label">Plain language summary</label>
+        <textarea id="outputText" placeholder="Your summary will appear here"></textarea>
+        <div class="grid-3" style="margin-top:10px;">
+          <div><span class="small muted">Reading ease</span><div id="easeVal" class="success">–</div></div>
+          <div><span class="small muted">Estimated grade</span><div id="gradeVal" class="success">–</div></div>
+          <div><span class="small muted">Word count</span><div id="wcVal" class="success">–</div></div>
+        </div>
+        <div class="btnrow" style="margin-top:10px;">
+          <button class="ghost" id="copyBtn">Copy text</button>
+          <button class="ghost" id="downloadBtn">Download .txt</button>
+        </div>
+        <p class="small muted" style="margin-top:10px;">Accuracy check is required by a licensed clinician. This is not a medical device and does not provide medical advice.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <strong>How it works</strong>
+      <ol class="small">
+        <li>Replace identifiers before you paste.</li>
+        <li>Click Simplify to convert jargon into plain, accurate language.</li>
+        <li>Use the glossary tooltips inside the summary for common terms.</li>
+        <li>Share only after clinical review.</li>
+      </ol>
+    </div>
+
+    <div class="footer">
+      <p>Created for education. No data leaves your browser. You can host this page on GitHub Pages or any static host for free.</p>
+    </div>
+  </div>
+
+<script>
+// Simple glossary. Extend as needed.
+const GLOSSARY = {
+  "infarct": "Area of tissue damaged by lack of blood flow.",
+  "ischemia": "Reduced blood flow to a part of the body.",
+  "atelectasis": "Partial collapse of part of the lung.",
+  "consolidation": "Area of lung filled with fluid rather than air.",
+  "nodule": "Small round spot that can be benign or need follow up.",
+  "lesion": "Abnormal area seen on imaging.",
+  "effusion": "Fluid in a space, often around the lung or joint.",
+  "edema": "Swelling caused by extra fluid.",
+  "calcification": "Calcium deposit that looks bright on imaging.",
+  "contrast": "Dye used to make structures easier to see.",
+  "hemorrhage": "Bleeding.",
+  "enhancement": "Brightening on imaging after contrast, showing blood flow.",
+  "artifact": "Imaging distortion that is not part of the body.",
+  "benign": "Not cancer.",
+  "malignant": "Cancer.",
+  "metastasis": "Cancer that has spread from another place.",
+  "aneurysm": "Bulge in a blood vessel wall.",
+  "stenosis": "Narrowing of a passage or vessel.",
+  "demyelination": "Damage to the protective covering of nerves.",
+  "effacement": "Loss of the normal spaces or outlines.",
+  "mass effect": "Pressure from something that pushes nearby structures."
+};
+
+function sentences(text){
+  return text
+    .replace(/\n+/g,' ')
+    .split(/(?<=[.!?])\s+/)
+    .map(s=>s.trim())
+    .filter(Boolean);
+}
+
+function simplifySentence(s){
+  // Replace common passive and dense phrases
+  const repl = [
+    [/there\s+is\s+evidence\s+of/gi, "we see"],
+    [/no\s+evidence\s+of/gi, "no sign of"],
+    [/with\s+respect\s+to/gi, "about"],
+    [/utilized?/gi, "used"],
+    [/demonstrates?/gi, "shows"],
+    [/multiple/gi, "several"],
+    [/adjacent/gi, "nearby"],
+    [/subsequent/gi, "later"],
+    [/prior\s+to/gi, "before"],
+    [/subcutaneous/gi, "under the skin"],
+  ];
+  let t = s;
+  repl.forEach(([re,to])=> t = t.replace(re, to));
+
+  // Shorten long clauses
+  t = t.replace(/which\s+is\s+consistent\s+with/gi, "which likely means");
+  t = t.replace(/compatible\s+with/gi, "likely means");
+
+  // Add parenthetical aids from glossary
+  Object.entries(GLOSSARY).forEach(([term, def])=>{
+    const re = new RegExp(`\\b${term}\\b`, 'gi');
+    t = t.replace(re, m=> `${m} (${def})`);
+  });
+
+  // Collapse spaces
+  t = t.replace(/\s{2,}/g,' ').trim();
+  return t;
+}
+
+function simplify(text, style){
+  const out = sentences(text).map(simplifySentence);
+  let joined = out.join(' ');
+
+  // Tone adjustments
+  if(style === 'warm'){
+    joined = joined.replace(/\.$/, '') + ". We hope this helps you understand your results.";
+  } else if(style === 'direct'){
+    joined = joined
+      .replace(/\bwe\s+see\b/gi, "seen")
+      .replace(/\bwhich\s+likely\s+means\b/gi, "likely means");
+  }
+  return joined;
+}
+
+// Flesch Reading Ease and grade estimate
+function stats(text){
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const sents = sentences(text);
+  const syllables = words.reduce((a,w)=> a + countSyllables(w), 0);
+  const w = words.length || 1, s = sents.length || 1;
+  const RE = 206.835 - 1.015*(w/s) - 84.6*(syllables/w);
+  const grade = Math.round(0.39*(w/s) + 11.8*(syllables/w) - 15.59);
+  return { ease: Math.max(0, Math.min(100, Math.round(RE))), grade: Math.max(0, grade), words:w };
+}
+
+function countSyllables(word){
+  const w = word.toLowerCase().replace(/[^a-z]/g,'');
+  if(!w) return 0;
+  if(w.length <= 3) return 1;
+  return (w.replace(/(?:[^aeiouy]e$)/,'')
+           .replace(/(?:ed|es)$/,'')
+           .match(/[aeiouy]{1,2}/g) || []).length;
+}
+
+function download(filename, text) {
+  const el = document.createElement('a');
+  el.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+  el.setAttribute('download', filename);
+  el.style.display = 'none';
+  document.body.appendChild(el);
+  el.click();
+  document.body.removeChild(el);
+}
+
+// UI wiring
+const phiBox = document.getElementById('phiBox');
+const enterBtn = document.getElementById('enterBtn');
+const loadSampleBtn = document.getElementById('loadSampleBtn');
+const gateMsg = document.getElementById('gateMsg');
+const app = document.getElementById('app');
+const inputText = document.getElementById('inputText');
+const outputText = document.getElementById('outputText');
+const simplifyBtn = document.getElementById('simplifyBtn');
+const clearBtn = document.getElementById('clearBtn');
+const copyBtn = document.getElementById('copyBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const easeVal = document.getElementById('easeVal');
+const gradeVal = document.getElementById('gradeVal');
+const wcVal = document.getElementById('wcVal');
+const gradeSel = document.getElementById('gradeSel');
+const styleSel = document.getElementById('styleSel');
+const glossSel = document.getElementById('glossSel');
+
+enterBtn.addEventListener('click', ()=>{
+  if(!phiBox.checked){
+    gateMsg.textContent = 'Please confirm PHI removal before entering.';
+    return;
+  }
+  document.getElementById('gate').style.display = 'none';
+  app.style.display = 'grid';
+});
+
+loadSampleBtn.addEventListener('click', ()=>{
+  inputText.value = `CT head without contrast. There is evidence of a small chronic infarct in the right basal ganglia. No evidence of acute hemorrhage, mass effect, or midline shift. Mild periventricular white matter changes, which are compatible with chronic microangiopathy. No acute territorial infarct identified.`;
+});
+
+function runSimplify(){
+  let text = inputText.value.trim();
+  if(!text){ outputText.value=''; easeVal.textContent='–'; gradeVal.textContent='–'; wcVal.textContent='–'; return; }
+  let out = simplify(text, styleSel.value);
+  if(glossSel.value === 'off'){
+    // remove added definitions in parentheses
+    out = out.replace(/\s*\([^()]{3,120}\)/g, '');
+  }
+  // Coarse target grade pass. We do not guarantee exact grade but nudge shorter sentences
+  const target = parseInt(gradeSel.value,10);
+  out = out.split(/(?<=[.!?])\s+/).map(s=>{
+    if(target <= 8 && s.split(' ').length > 22){
+      return s.replace(/,\s+/g,'. ').replace(/;\s+/g,'. ');
+    }
+    return s;
+  }).join(' ');
+
+  outputText.value = out;
+  const st = stats(out);
+  easeVal.textContent = st.ease;
+  gradeVal.textContent = st.grade;
+  wcVal.textContent = st.words;
+}
+
+simplifyBtn.addEventListener('click', runSimplify);
+inputText.addEventListener('keydown', e=>{ if(e.ctrlKey && e.key==='Enter'){ runSimplify(); }});
+clearBtn.addEventListener('click', ()=>{ inputText.value=''; outputText.value=''; easeVal.textContent='–'; gradeVal.textContent='–'; wcVal.textContent='–'; });
+copyBtn.addEventListener('click', ()=>{ outputText.select(); document.execCommand('copy'); });
+
+downloadBtn.addEventListener('click', ()=>{
+  const ts = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+  download(`plainspeak-summary-${ts}.txt`, outputText.value || '');
+});
+</script>
+</body>
+</html>
